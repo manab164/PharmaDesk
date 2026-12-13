@@ -1,0 +1,92 @@
+{% extends "base.html" %}{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">INVENTORY INWARD</p><h1>Purchase Entry</h1><p class="page-subtitle">Enter medicine details, review automatic calculations and save the transaction.</p></div>
+  <div class="heading-chip"><span class="pulse-dot"></span> Live calculation</div>
+</section>
+<form method="post" class="panel transaction-form" id="transaction-form">
+  <section class="transaction-top">
+    <div class="party-field">
+<label>Party / Supplier *<select name="supplier_id" required><option value="">Select supplier</option>{% for s in suppliers %}<option value="{{ s[0] }}">{{ s[1] }}</option>{% endfor %}</select></label>
+<a href="{{ url_for('suppliers') }}" class="inline-link">+ Add supplier</a>
+</div>
+    <div class="meta-grid">
+      <label>Purchase Number<input value="Auto generated on save" readonly class="readonly-field"></label>
+      <label>Supplier Bill Number<input name="supplier_bill_number" placeholder="Supplier bill number"></label>
+      <label>Bill Date<input type="date" name="bill_date" value="{{ today }}" required></label>
+      <label>Payment Terms<select name="payment_terms" id="payment-terms"><option>Due on Receipt</option><option>7 Days</option><option>15 Days</option><option>30 Days</option><option>45 Days</option></select></label>
+      <label>Due Date<input type="date" name="due_date" id="due-date"></label>
+      <label>State of Supply<input name="state_of_supply" value="Assam"></label>
+    </div>
+  </section>
+  <section class="payment-strip">
+    <div><strong>Payment mode</strong><small>Choose how this transaction is settled.</small></div>
+    <div class="payment-options">
+      <label class="payment-option"><input type="radio" name="payment_mode" value="Cash" checked onchange="setMode()"><span>Cash</span></label>
+      <label class="payment-option"><input type="radio" name="payment_mode" value="Credit" onchange="setMode()"><span>Credit</span></label>
+    </div>
+    <div class="credit-note" id="credit-note">Credit selected — set the payment terms and due date.</div>
+  </section>
+  <div class="table-title-row"><div><h2>Item details</h2><p>All columns from your reference billing screen are included.</p></div><span class="column-count">16 columns</span></div>
+  <div class="table-wrap purchase-table enhanced-table">
+    <table class="entry-table">
+      <thead><tr>
+        <th>#</th><th>ITEM NAME</th><th>HSN<br>CODE</th><th>COUNT</th><th>BATCH NO.</th><th>EXP. DATE</th><th>MRP</th><th>MFR</th><th>QTY</th><th>FREE<br>QTY</th><th>PRICE/UNIT<br><small>Without Tax</small></th><th>DISCOUNT<br>%</th><th>DISCOUNT<br>AMOUNT</th><th>TAX<br>%</th><th>TAX<br>AMOUNT</th><th>AMOUNT</th>
+      </tr></thead>
+      <tbody id="item-rows"></tbody>
+      <tfoot><tr class="totals-row">
+        <td colspan="3" class="total-label">TOTAL</td><td id="total-count">0</td><td colspan="4"></td><td id="total-qty">0</td><td id="total-free">0</td><td></td><td></td><td id="total-discount">₹0.00</td><td></td><td id="total-tax">₹0.00</td><td id="grand-total">₹0.00</td>
+      </tr></tfoot>
+    </table>
+  </div>
+  <div class="table-actions"><button type="button" class="secondary add-row-btn" onclick="addItemRow()">＋ Add Row</button><span class="hint">Type each item name directly. Enter its HSN, batch, expiry and pricing details.</span></div>
+  <section class="bottom-summary">
+    <div class="summary-note"><span class="summary-icon">✓</span><div><strong>Stock update</strong><p>Purchase quantities and free quantities are added to stock after saving.</p></div></div>
+    <div class="summary-total"><span>Net payable</span><strong id="summary-grand">₹0.00</strong></div>
+  </section>
+  <div class="form-footer"><a class="cancel-link" href="{{ url_for('dashboard') }}">Cancel</a><button type="submit" class="save-button">Save Purchase <span>→</span></button></div>
+</form>
+<script>
+const currency = value => '₹' + (Number(value)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function addItemRow(){
+ const body=document.querySelector('#item-rows'); const row=document.createElement('tr'); row.className='entry-row';
+ row.innerHTML=`
+ <td class="row-no"></td>
+ <td class="item-cell"><div class="item-select-wrap"><input name="item_name[]" class="item-name" type="text" placeholder="Type medicine / item name" required><button type="button" class="remove-row" title="Remove row" onclick="this.closest('tr').remove();renumber();calculateTotals()">×</button></div></td>
+ <td><input name="hsn_code[]" class="hsn" placeholder="HSN/SAC"></td>
+ <td><input name="pack_count[]" type="number" min="0" class="calc-input count"></td>
+ <td><input name="batch_no[]" class="batch"></td>
+ <td><input name="expiry_date[]" type="date" class="expiry"></td>
+ <td><input name="mrp[]" type="number" step=".01" min="0" class="mrp calc-input"></td>
+ <td><input name="manufacturer[]" class="manufacturer"></td>
+ <td><input name="quantity[]" type="number" min="1" value="1" required class="calc-input qty"></td>
+ <td><input name="free_qty[]" type="number" min="0" class="calc-input free-qty"></td>
+ <td><input name="unit_price[]" type="number" step=".01" min="0" required class="calc-input price"></td>
+ <td><input name="discount_percent[]" type="number" step=".01" min="0" max="100" class="calc-input discount-pct"></td>
+ <td><input type="text" class="display-discount" value="₹0.00" readonly></td>
+ <td><input name="tax_percent[]" type="number" step=".01" min="0" class="calc-input tax-pct"></td>
+ <td><input type="text" class="display-tax" value="₹0.00" readonly></td>
+ <td><input type="text" class="display-amount amount-cell" value="₹0.00" readonly></td>`;
+ body.appendChild(row); row.querySelectorAll('.calc-input').forEach(el=>el.addEventListener('input',()=>calculateRow(row))); renumber(); calculateRow(row);
+}
+function calculateRow(row){
+ const val=cls=>Number(row.querySelector('.'+cls).value)||0;
+ const qty=val('qty'), price=val('price'), discPct=val('discount-pct'), taxPct=val('tax-pct');
+ const gross=qty*price, discount=gross*discPct/100, taxable=gross-discount, tax=taxable*taxPct/100, amount=taxable+tax;
+ row.querySelector('.display-discount').value=currency(discount); row.querySelector('.display-tax').value=currency(tax); row.querySelector('.display-amount').value=currency(amount);
+ calculateTotals();
+}
+function calculateTotals(){
+ let count=0,qty=0,free=0,discount=0,tax=0,amount=0;
+ document.querySelectorAll('#item-rows tr').forEach(r=>{
+  const v=cls=>Number(r.querySelector('.'+cls)?.value)||0; const gross=v('qty')*v('price'); const d=gross*v('discount-pct')/100; const t=(gross-d)*v('tax-pct')/100;
+  count+=v('count'); qty+=v('qty'); free+=v('free-qty'); discount+=d; tax+=t; amount+=gross-d+t;
+ });
+ document.querySelector('#total-count').textContent=count; document.querySelector('#total-qty').textContent=qty; document.querySelector('#total-free').textContent=free;
+ document.querySelector('#total-discount').textContent=currency(discount); document.querySelector('#total-tax').textContent=currency(tax); document.querySelector('#grand-total').textContent=currency(amount); document.querySelector('#summary-grand').textContent=currency(amount);
+}
+function renumber(){document.querySelectorAll('#item-rows tr').forEach((r,i)=>r.querySelector('.row-no').textContent=i+1);}
+function setMode(){const mode=document.querySelector('input[name="payment_mode"]:checked').value; const note=document.querySelector('#credit-note'); note.classList.toggle('visible',mode==='Credit');}
+document.addEventListener('DOMContentLoaded',()=>{addItemRow();setMode(); document.querySelector('#payment-terms').addEventListener('change',e=>{const days=parseInt(e.target.value)||0;if(days){const d=new Date(document.querySelector('input[name="bill_date"]').value);d.setDate(d.getDate()+days);document.querySelector('#due-date').value=d.toISOString().slice(0,10);}});});
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}<p class="eyebrow">INVENTORY MASTER</p><h1>Products</h1>
+<form method="post" class="panel"><h2>Add Product</h2><div class="form-grid">
+<label>Product name *<input name="product_name" required></label><label>SKU/code *<input name="sku" required></label>
+<label>HSN code<input name="hsn_sac"></label><label>Batch no.<input name="batch_no"></label>
+<label>Expiry date<input type="date" name="expiry_date"></label><label>Manufacturer<input name="manufacturer"></label>
+<label>MRP ₹<input type="number" step="0.01" name="mrp"></label><label>Purchase price ₹<input type="number" step="0.01" name="purchase_price"></label>
+<label>Sale price ₹<input type="number" step="0.01" name="selling_price"></label><label>GST %<input type="number" step="0.01" name="gst_rate" value="0"></label>
+<label>Opening stock<input type="number" name="stock_qty" value="0"></label><label>Reorder level<input type="number" name="reorder_level" value="5"></label></div><button>Add Product</button></form>
+<section class="panel"><h2>Product List</h2><div class="table-wrap"><table><tr><th>Product</th><th>SKU</th><th>HSN</th><th>Batch</th><th>Expiry</th><th>MRP</th><th>Manufacturer</th><th>Purchase</th><th>Sale</th><th>GST</th><th>Stock</th></tr>
+{% for p in products %}<tr><td>{{ p[1] }}</td><td>{{ p[2] }}</td><td>{{ p[3] or '-' }}</td><td>{{ p[4] or '-' }}</td><td>{{ p[5] or '-' }}</td><td>{{ p[6]|money }}</td><td>{{ p[7] or '-' }}</td><td>{{ p[9]|money }}</td><td>{{ p[10]|money }}</td><td>{{ p[11] or 0 }}%</td><td>{{ p[8] }}</td></tr>
+{% else %}<tr><td colspan="11">No products yet.</td></tr>{% endfor %}</table></div></section>{% endblock %}

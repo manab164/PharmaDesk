@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}<p class="eyebrow">PARTIES</p><h1>Supplier Management</h1>
+<form method="post" class="panel"><h2>Add Supplier</h2><div class="form-grid">
+<label>Supplier Name *<input name="supplier_name" required></label><label>Phone<input name="phone"></label>
+<label>Email<input type="email" name="email"></label><label>GSTIN<input name="gstin"></label>
+<label>State<input name="state"></label></div><label>Address<textarea name="address" rows="2"></textarea></label><button>Add Supplier</button></form>
+<section class="panel"><h2>Supplier List</h2><table><tr><th>Name</th><th>Phone</th><th>Email</th><th>GSTIN</th><th>State</th></tr>
+{% for s in suppliers %}<tr><td>{{ s[1] }}</td><td>{{ s[2] }}</td><td>{{ s[3] }}</td><td>{{ s[5] }}</td><td>{{ s[6] }}</td></tr>
+{% else %}<tr><td colspan="5">No suppliers registered.</td></tr>{% endfor %}</table></section>{% endblock %}

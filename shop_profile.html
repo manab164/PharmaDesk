@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}<p class="eyebrow">SETTINGS</p><h1>Shop Registration</h1>
+<form method="post" enctype="multipart/form-data" class="panel"><div class="form-grid">
+<label>Shop Name *<input name="shop_name" required value="{{ profile[1] if profile else '' }}"></label>
+<label>Phone *<input name="phone" required value="{{ profile[6] if profile else '' }}"></label>
+<label>Email<input type="email" name="email" value="{{ profile[3] if profile else '' }}"></label>
+<label>Drug Licence No.<input name="dl_no" value="{{ profile[4] if profile else '' }}"></label>
+<label>GSTIN<input name="gstin" value="{{ profile[5] if profile else '' }}"></label>
+<label>Logo<input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp"></label></div>
+<label>Shop Address *<textarea name="shop_address" rows="3" required>{{ profile[2] if profile else '' }}</textarea></label>
+{% if profile and profile[7] %}<img class="logo-preview" src="{{ url_for('user_upload',filename=profile[7].replace('uploads/', '', 1)) }}" alt="Shop logo">{% endif %}
+<button>Save Shop Profile</button></form>{% endblock %}

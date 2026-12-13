@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="invoice-actions no-print">
+  <button type="button" onclick="requestInvoiceExport('pdf')">Save as PDF</button>
+  <button type="button" class="secondary" onclick="requestInvoiceExport('image')">Save as Image</button>
+  <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
+</div>
+<script>
+function requestInvoiceExport(format) {
+  window.location.href = 'pharmadesk://' + format;
+}
+</script>
+{% if kind == 'SALE' %}
+<section class="tax-invoice tax-invoice-reference">
+    <h1 class="reference-title">Tax Invoice</h1>
+    <div class="reference-shop-header">
+        <div class="reference-logo">{% if shop and shop[7] %}<img src="{{ url_for('user_upload', filename=shop[7].replace('uploads/', '', 1)) }}" alt="Shop Logo">{% else %}<span>LOGO</span>{% endif %}</div>
+        <div class="reference-shop-details">
+            <h2>{{ shop[1] if shop else 'Pharmacy' }}</h2>
+            <p>{{ shop[2] if shop else '' }}</p>
+            <div class="reference-shop-grid">
+                <span>D L No.: <b>{{ shop[4] if shop and shop[4] else '-' }}</b></span>
+                <span>Phone: <b>{{ shop[6] if shop and shop[6] else '-' }}</b></span>
+                <span>Email: <b>{{ shop[3] if shop and shop[3] else '-' }}</b></span>
+                <span>GSTIN: <b>{{ shop[5] if shop and shop[5] else '-' }}</b></span>
+                <span></span><span>State: <b>{{ header[6] or '18-Assam' }}</b></span>
+            </div>
+        </div>
+    </div>
+    <div class="reference-parties">
+        <div><strong>Bill To:</strong><p><b>{{ header[3] or 'Walk-in Customer' }}</b></p><p>{{ header[5] or '' }}</p><p>Contact No: <b>{{ header[4] or '-' }}</b></p></div>
+        <div><strong>Invoice Details:</strong><p>Invoice No.: <b>{{ header[1] }}</b></p><p>Date: <b>{{ header[2].strftime('%d/%m/%Y') if header[2] else '-' }}</b></p><p>Place Of Supply: <b>{{ header[6] or '18-Assam' }}</b></p></div>
+    </div>
+    <div class="table-wrap reference-items-wrap"><table class="reference-items">
+        <thead><tr><th>#</th><th>Item name</th><th>HSN/SAC</th><th>Batch No.</th><th>Exp. Date</th><th>MRP (₹)</th><th>MFR</th><th>Quantity</th><th>Price/Unit (₹)</th><th>GST (₹)</th><th>Amount (₹)</th></tr></thead>
+        <tbody>{% for i in items %}<tr><td>{{ loop.index }}</td><td><b>{{ i[0] }}</b></td><td>{{ i[1] or '-' }}</td><td>{{ i[3] or '-' }}</td><td>{{ i[4].strftime('%m/%Y') if i[4] else '-' }}</td><td>{{ '%.2f'|format(i[5] or 0) }}</td><td>{{ i[6] or '-' }}</td><td>{{ i[7] }}</td><td>{{ '%.2f'|format(i[9] or 0) }}</td><td>{{ '%.2f'|format(i[13] or 0) }}<small>({{ '%.2f'|format(i[12] or 0) }}%)</small></td><td>{{ '%.2f'|format(i[14] or 0) }}</td></tr>{% endfor %}
+        <tr class="reference-total-row"><td colspan="7"><b>Total</b></td><td><b>{{ items|sum(attribute=7) }}</b></td><td></td><td><b>{{ header[12]|money }}</b></td><td><b>{{ header[13]|money }}</b></td></tr></tbody>
+    </table></div>
+    <div class="reference-bottom">
+        <div class="reference-tax-summary"><strong>Tax Summary:</strong><table><thead><tr><th rowspan="2">HSN / SAC</th><th rowspan="2">Taxable amount (₹)</th><th colspan="2">CGST</th><th colspan="2">SGST</th><th rowspan="2">Total Tax (₹)</th></tr><tr><th>Rate (%)</th><th>Amt (₹)</th><th>Rate (%)</th><th>Amt (₹)</th></tr></thead><tbody>
+        {% for t in tax_summary %}<tr><td>{{ t.hsn }}</td><td>{{ '%.2f'|format(t.taxable) }}</td><td>{{ '%.2f'|format(t.rate/2) }}</td><td>{{ '%.2f'|format(t.cgst) }}</td><td>{{ '%.2f'|format(t.rate/2) }}</td><td>{{ '%.2f'|format(t.sgst) }}</td><td>{{ '%.2f'|format(t.cgst+t.sgst) }}</td></tr>{% endfor %}
+        <tr class="reference-total-row"><td><b>TOTAL</b></td><td><b>{{ '%.2f'|format(tax_summary|sum(attribute='taxable')) }}</b></td><td></td><td><b>{{ '%.2f'|format(tax_summary|sum(attribute='cgst')) }}</b></td><td></td><td><b>{{ '%.2f'|format(tax_summary|sum(attribute='sgst')) }}</b></td><td><b>{{ header[12]|money }}</b></td></tr></tbody></table></div>
+        <div class="reference-amounts"><div><span>Sub Total</span><b>{{ header[10]|money }}</b></div><div><span>Round Off</span><b>{{ '%+.2f'|format(round_off) }}</b></div><div class="reference-grand"><span>Total</span><b>{{ payable|money }}</b></div><div class="words-title"><b>Invoice Amount in Words:</b></div><p>{{ amount_words }}</p><div><span>Received</span><b>{{ payable|money }}</b></div><div><span>Balance</span><b>₹0.00</b></div></div>
+    </div>
+    <div class="reference-footer-block">
+        <div class="reference-terms"><strong>Terms &amp; Conditions:</strong><p>Thanks for doing business with us!</p></div>
+        <div class="reference-signature"><b>For {{ shop[1] if shop else 'Pharmacy' }}:</b><span>Authorized Signatory</span></div>
+    </div>
+</section>
+{% else %}
+<section class="tax-invoice">
+    <h1 class="invoice-title">PURCHASE BILL</h1>
+    {% if shop %}<div class="shop-header"><div class="shop-logo">{% if shop[7] %}<img src="{{ url_for('user_upload', filename=shop[7].replace('uploads/', '', 1)) }}" alt="Shop Logo">{% else %}<span>LOGO</span>{% endif %}</div><div class="shop-identity"><h2>{{ shop[1] }}</h2><p class="shop-address">{{ shop[2] }}</p><div class="shop-contact"><p>{{ shop[3] }} | {{ shop[6] }}</p><p>DL: {{ shop[4] }} | GSTIN: {{ shop[5] }}</p></div></div></div>{% endif %}
+    <div class="parties"><div><b>Supplier:</b><p>{{ header[3] }}</p><p>Supplier Bill No.: {{ header[4] or '-' }}</p></div><div><b>Transaction Details</b><p>Number: {{ header[1] }}</p><p>Date: {{ header[2] }}</p><p>Payment: {{ header[5] }}</p><p>Terms: {{ header[6] }}</p></div></div>
+    <div class="table-wrap"><table class="invoice-table"><thead><tr><th>#</th><th>Item Name</th><th>HSN Code</th><th>Batch No.</th><th>Exp. Date</th><th>MRP</th><th>MFR</th><th>Qty</th><th>Free Qty</th><th>Price/Unit</th><th>Discount %</th><th>Discount Amt.</th><th>Tax %</th><th>Tax Amt.</th><th>Amount</th></tr></thead><tbody>{% for i in items %}<tr><td>{{ loop.index }}</td><td>{{ i[0] }}</td><td>{{ i[1] or '-' }}</td><td>{{ i[3] or '-' }}</td><td>{{ i[4] or '-' }}</td><td>{{ i[5]|money }}</td><td>{{ i[6] or '-' }}</td><td>{{ i[7] }}</td><td>{{ i[8] }}</td><td>{{ i[9]|money }}</td><td>{{ i[10] }}%</td><td>{{ i[11]|money }}</td><td>{{ i[12] }}%</td><td>{{ i[13]|money }}</td><td>{{ i[14]|money }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="totals invoice-total"><p><span>Subtotal</span><b>{{ header[9]|money }}</b></p><p><span>Discount</span><b>{{ header[10]|money }}</b></p><p><span>Tax</span><b>{{ header[11]|money }}</b></p><p class="grand"><span>Total Amount</span><b>{{ header[12]|money }}</b></p></div><div class="invoice-footer"><p>Thank you for your business!</p><div class="authorized-sign"><span>Authorized Signatory</span></div></div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block content %}
+<div class="heading"><div><p class="eyebrow">OVERVIEW</p><h1>Dashboard</h1></div>
+<div class="actions"><a class="button" href="{{ url_for('purchase') }}">New Purchase</a><a class="button" href="{{ url_for('sale') }}">New Sale</a></div></div>
+<div class="cards">
+<div class="card"><span>Products</span><strong>{{ product_count }}</strong></div>
+<div class="card"><span>Low stock</span><strong>{{ low_stock }}</strong></div>
+<div class="card"><span>Sales this month</span><strong>{{ sales_total|money }}</strong><small>{{ sales_count }} invoices</small></div>
+<div class="card"><span>Purchases this month</span><strong>{{ purchase_total|money }}</strong><small>{{ purchase_count }} purchases</small></div></div>
+<section class="panel sales-chart-panel"><div class="panel-heading"><div><h2>Sales Overview</h2><p class="muted">Monthly sales for the last six months</p></div></div>
+<div class="sales-chart" role="img" aria-label="Monthly sales graph">
+{% set max_sales = sales_chart|map(attribute='total')|max %}
+<div class="chart-y-labels"><span>₹{{ '%.0f'|format(max_sales) }}</span><span>₹{{ '%.0f'|format(max_sales/2) }}</span><span>₹0</span></div>
+<div class="chart-plot"><div class="chart-grid"><i></i><i></i><i></i></div><div class="chart-bars">
+{% for point in sales_chart %}<div class="chart-column"><div class="chart-value">{{ point.total|money }}</div><div class="chart-bar" style="height:{{ (point.total / max_sales * 100) if max_sales else 0 }}%"></div><span>{{ point.label }}</span></div>{% endfor %}
+</div></div></div></section>
+<section class="panel"><div class="panel-heading"><div><h2>All Products</h2><p class="muted">Complete inventory overview</p></div><a class="button secondary" href="{{ url_for('products') }}">Manage Products</a></div>
+<div class="table-wrap"><table><thead><tr><th>Product</th><th>SKU</th><th>HSN</th><th>Batch</th><th>Expiry</th><th>MRP</th><th>Manufacturer</th><th>Stock</th><th>Reorder level</th></tr></thead><tbody>
+{% for p in all_products %}<tr><td>{{ p[0] }}</td><td>{{ p[1] }}</td><td>{{ p[2] or '-' }}</td><td>{{ p[3] or '-' }}</td><td>{{ p[4].strftime('%d/%m/%Y') if p[4] else '-' }}</td><td>{{ p[5]|money }}</td><td>{{ p[6] or '-' }}</td><td>{{ p[7] }}</td><td>{{ p[8] }}</td></tr>
+{% else %}<tr><td colspan="9">No products have been added yet.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

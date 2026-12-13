@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">INVENTORY MANAGEMENT</p><h1>Stock</h1>
+  <p class="page-subtitle">View every medicine, update its sale price, adjust quantity or remove an unused item.</p></div>
+  <div class="heading-chip">{{ products|length }} medicines</div>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><h2>All Medicines</h2><p class="muted">Sale price here is used automatically in the Sales section.</p></div>
+  <a class="button secondary" href="{{ url_for('products') }}">＋ Add Product</a></div>
+  <div class="table-wrap">
+  <table class="stock-table">
+    <thead><tr><th>Medicine</th><th>SKU</th><th>Batch</th><th>Expiry</th><th>Purchase Price</th><th>Sale Price</th><th>Available Stock</th><th>Reorder Level</th><th>Adjust Stock</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr>
+        <td><strong>{{ p[1] }}</strong><small class="stock-sub">{{ p[3] or 'No HSN' }} · {{ p[7] or 'No manufacturer' }}</small></td>
+        <td>{{ p[2] }}</td><td>{{ p[4] or '-' }}</td>
+        <td>{{ p[5].strftime('%d/%m/%Y') if p[5] and p[5].strftime is defined else (p[5] or '-') }}</td>
+        <td>{{ p[9]|money }}</td>
+        <td><form class="stock-inline-form" method="post" action="{{ url_for('update_stock_price',product_id=p[0]) }}">
+          <input aria-label="Sale price for {{ p[1] }}" type="number" name="selling_price" min="0" step="0.01" value="{{ '%.2f'|format(p[10] or 0) }}" required>
+          <button class="small" type="submit">Save</button></form></td>
+        <td><span class="stock-quantity {% if p[8] <= p[11] %}low-stock{% endif %}">{{ p[8] }}</span></td>
+        <td>{{ p[11] if p[11] is not none else 0 }}</td>
+        <td><form class="stock-inline-form adjust-form" method="post" action="{{ url_for('stock') }}">
+          <input type="hidden" name="product_id" value="{{ p[0] }}">
+          <input type="number" name="change_qty" placeholder="+ / -" required>
+          <input type="hidden" name="reason" value="Manual stock adjustment">
+          <button class="small secondary" type="submit">Update</button></form></td>
+        <td><form method="post" action="{{ url_for('delete_stock_product',product_id=p[0]) }}" onsubmit="return confirm('Delete {{ p[1]|e }} from stock? This is allowed only when there are no purchase or sales invoice records.');">
+          <button class="small danger" type="submit">Delete</button></form></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="10" class="empty-state">No medicines have been added yet. Use Add Product to create your inventory.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

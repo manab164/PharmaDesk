@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}<p class="eyebrow">ANALYTICS</p><h1>Monthly Reports</h1>
+<form method="get" class="panel inline-form"><label>Month<input type="month" name="month" value="{{ month }}"></label><button>View Report</button></form>
+<div class="cards"><div class="card"><span>Sales</span><strong>{{ sales_summary[1]|money }}</strong><small>{{ sales_summary[0] or 0 }} bills</small></div>
+<div class="card"><span>Purchase</span><strong>{{ purchase_summary[1]|money }}</strong><small>{{ purchase_summary[0] or 0 }} purchases</small></div>
+<div class="card"><span>Sales discount</span><strong>{{ sales_summary[2]|money }}</strong></div><div class="card"><span>Sales tax</span><strong>{{ sales_summary[3]|money }}</strong></div></div>
+<section class="panel"><h2>Sales</h2><table><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Payment</th><th>Total</th><th>View</th></tr>
+{% for s in sales %}<tr><td>{{ s[1] }}</td><td>{{ s[2] }}</td><td>{{ s[3] }}</td><td>{{ s[4] }}</td><td>{{ s[5]|money }}</td><td><a href="{{ url_for('sale_invoice',sale_id=s[0]) }}">Open</a></td></tr>{% else %}<tr><td colspan="6">No sales this month.</td></tr>{% endfor %}</table></section>
+<section class="panel"><h2>Purchases</h2><table><tr><th>Purchase No.</th><th>Date</th><th>Supplier</th><th>Payment</th><th>Total</th><th>View</th></tr>
+{% for p in purchases %}<tr><td>{{ p[1] }}</td><td>{{ p[2] }}</td><td>{{ p[3] }}</td><td>{{ p[4] }}</td><td>{{ p[5]|money }}</td><td><a href="{{ url_for('purchase_invoice',purchase_id=p[0]) }}">Open</a></td></tr>{% else %}<tr><td colspan="6">No purchases this month.</td></tr>{% endfor %}</table></section>{% endblock %}

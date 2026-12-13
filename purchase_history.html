@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1>Purchase History</h1><section class="panel"><table><tr><th>Number</th><th>Date</th><th>Supplier</th><th>Payment</th><th>Total</th><th>View</th></tr>
+{% for p in purchases %}<tr><td>{{ p[1] }}</td><td>{{ p[2] }}</td><td>{{ p[3] }}</td><td>{{ p[4] }}</td><td>{{ p[5]|money }}</td><td><a href="{{ url_for('purchase_invoice',purchase_id=p[0]) }}">Open</a></td></tr>{% endfor %}</table></section>{% endblock %}
